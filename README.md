@@ -1,0 +1,52 @@
+# Codex 版 · 用 Midjourney 做韩漫人物设定
+
+这个 Skill 适合把同一套画法换到新角色上，或用同一个人物比较几种上色方式。仓库只含方法和示例。请使用自己的参考图和情绪板。
+
+## 开始使用
+
+将本仓库放在 `~/.codex/skills/codex-mj-manhwa-style/`，确认 `SKILL.md` 就在该目录下。重新开启 Codex 会话后，可直接这样提问。
+
+> $codex-mj-manhwa-style 帮我拆解这组成年角色插画的线条、发束和肤色。先按作品提出选图清单，再写一组全身和一组设定表提示词。
+
+如需在网页实际出图，请明确允许上传哪些图、可以用多少组任务。每次生成可能占用账号额度。
+
+## 第一课　让风格固定下来
+
+1. **备图**　从有权使用的原画中挑约 15 张。选能看清眉眼、发丝和衣褶的日常单人图。一个画法一块板，避免连续使用同一分镜。
+2. **建板**　打开 [Moodboards](https://www.midjourney.com/moodboards)，点 New moodboard，改名、Upload images，等缩略图加载完。点 Add to prompt，确认 Styles 只显示这一块。
+3. **首轮**　下面各条先把 CODE 换成自己的板码。已用按钮选板时，去掉末尾的 `--p CODE`。在 [Create](https://www.midjourney.com/imagine) 粘贴，等 Styles 显示对应名称和缩略图再提交。从任务详情检查板名。
+4. **留档**　长 ID 写作 `--p m加数字`，使用板当前状态。提交后任务详情里的 `--profile` 短码可写作 `--p 短码`，用于保留当次版本。另存模型、比例、提示词和选图序号。详见 [官方情绪板说明](https://docs.midjourney.com/hc/en-us/articles/39193335040013-Moodboards)。
+
+## 第二课　换人物、换取景
+
+**对照图**　保留同一行文字，只换板码。用相同模型和种子减少比较中的变化。比较颊部色温、发丝亮带边界、衬衣褶皱的硬度。
+
+```text
+Korean webtoon panel, one 28-year-old woman with a chestnut bob, ivory bow blouse and high-waisted navy skirt, soft smile by an office window, waist-up portrait, clean artwork --ar 9:16 --v 9 --s 180 --seed 27173 --p CODE
+```
+
+**换成自己的角色**　保留最后的参数，替换前面的身份、发型、衣服、动作和场景。下面是一位建筑师。
+
+```text
+Korean webtoon panel, one 31-year-old architect with cropped black hair, olive overshirt and round glasses, carrying a model through a bright studio, waist-up portrait --ar 9:16 --v 9 --s 180 --seed 27173 --p CODE
+```
+
+**设定表**　按正、侧、背和特写验收。发长、领口、腰线、鞋跟和瞳色均需对应。人物贴边时优先降低风格强度、写清左右留白，必要时重新选种子。
+
+```text
+Wide shot Korean webtoon character turnaround sheet, white margins all around, same adult character shown exactly four times, three equal height full length standing figures in front view, strict side profile and rear view, and one large close up head portrait on the right. A 28-year-old woman with a rounded cinnamon bob, ivory bow blouse, navy pencil skirt and brown pumps. Arms down, complete shoes visible, all standing on a single floor line, no text --ar 16:9 --v 9 --s 85 --seed 27173 --p CODE
+```
+
+## 第三课　看图决定下一步
+
+| 看见的问题 | 下一轮只试这个改动 |
+| --- | --- |
+| 输出一眼看不出板间差异 | 核对历史记录的板名，再比较同一人物的 --s 100、180 和 300 |
+| 画面偏灰、脸太尖 | 试 round cheeks, peach blush with fine hatching |
+| 头发像硬壳 | 试 loose S-waves, fine flyaway hairs |
+| 眼睛缺乏通透感 | 试 cool iris gradient, tiny catchlights |
+| 侧面变成斜侧面 | 试 exact side profile, visible outline of nose |
+| 人物总变脸 | 保存一张角色定稿，固定发型、瞳色和服饰，在支持的模型使用人物参考 |
+| 三视图总缺腿 | 用较低的 --s 并加入 wide shot, floor below shoes，单独检查每双鞋 |
+
+推荐记录每轮的板名、短码、版本、种子、原提示、最佳编号、七项评分、一个主要问题和下一步。主观评分不能换算为画风相似百分比。
