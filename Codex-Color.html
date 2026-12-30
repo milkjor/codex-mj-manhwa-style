@@ -1,0 +1,34 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Codex · 漫画色块提取器</title><style>
+*{box-sizing:border-box}body{background:#f4f1eb;color:#242331;margin:0 auto;padding:28px 4vw 55px;max-width:1350px;font:15px/1.7 'Microsoft YaHei',sans-serif}header{display:flex;justify-content:space-between;font-size:12px;letter-spacing:2px;border-bottom:1px solid #ccc5ba;padding-bottom:16px}h1{font-size:32px;margin:25px 0 5px}p{margin:0 0 16px;color:#615a53}main{display:grid;grid-template-columns:minmax(255px,1fr) repeat(3,1fr);gap:18px}section{background:#fffdf9;padding:18px;border-radius:12px}label,small{display:block;margin:12px 0}input{max-width:100%;accent-color:#9b452e}input[type=range]{width:100%}canvas{width:100%;background:#e8e2db;border-radius:7px;cursor:crosshair}button,a{font:inherit;text-decoration:none;text-align:center;display:block;border:none;border-radius:7px;padding:9px 8px;cursor:pointer;color:white;background:#953e29;margin:8px 0}a:not([href]){background:#918982;cursor:default}strong{display:block;margin-bottom:7px}#strip{display:flex;height:30px;border-radius:5px;overflow:hidden}#chip{padding:4px 10px;background:white;border:1px solid #b0a597;font:15px Consolas}article{margin:22px 0}b{color:#91391c}#out{overflow-wrap:anywhere} @media(max-width:900px){main{grid-template-columns:repeat(3,1fr);gap:8px}section{padding:9px}section:first-child{grid-column:1/-1}a{font-size:12px}} </style>
+<header><strong>CODEX　/　COLOR STUDY</strong><span>本地运算　·　不上传</span></header>
+<h1>把漫画拆成光和色块</h1><p>选一张单人图。先看右边的亮面、暗面和背景能不能分开，再下载柔边图送入 MJ。</p>
+<main><section><strong>取样设置</strong><input type="file" accept="image/*" id="pick"><label>主色数量　<b id="kk">10</b><input id="k" type="range" min="5" max="16" value="10"></label><label>柔边半径　<b id="bb">23</b> px<input id="b" type="range" min="4" max="65" value="23"></label><p id="status">建议先选好 9∶16 竖图或 16∶9 横图。输出保留原比例。</p><div id="strip"></div><small>点任意预览查看该处像素</small><span id="chip">HEX</span></section>
+<section><strong>01　原图</strong><canvas id="src" width="270" height="480"></canvas><small>仅作本地预览</small></section>
+<section><strong>02　硬边分析</strong><canvas id="hard" width="270" height="480"></canvas><a id="down1" download="Codex_blocks.png">保存硬边图</a></section>
+<section><strong>03　柔边色块</strong><canvas id="soft" width="270" height="480"></canvas><a id="down2" download="Codex_soft.png">保存 MJ 参考图</a></section></main>
+<article><strong>上手练习</strong><p>在 Create 的 Attachments 上传柔边色块，只开 Use for inspiration。关掉 Edit with prompt，输入新角色、场景、画幅和自己的 --p。先试 --iw 0.22。如果五官模糊或衣服像马赛克，先降低 --iw。缺少笔触时，将清晰原画单独放在 Styles 的 Style Reference。检查历史任务里每张参考图的用途。</p><p id="out"></p></article>
+<script>const $=id=>document.getElementById(id),can=id=>$(id).getContext('2d',{willReadFrequently:true});let image
+
+// Quantize a field of local RGB means into contiguous flat regions. No lines or face details are copied.
+const rgbHEX=v=>'#'+v.map(a=>Math.min(255,Math.max(0,Math.round(a))).toString(16).padStart(2,'0')).join('')
+const dist=(a,b)=>{let r=a[0]-b[0],g=a[1]-b[1],b0=a[2]-b[2];return r*r+g*g+b0*b0+0.65*((r-g)**2+(g-b0)**2)}
+
+function processMap(){let b=+$('b').value,k=+$('k').value;$('kk').textContent=k;$('bb').textContent=b;if(!image)return
+const factor=1600/Math.max(image.width,image.height),w=Math.max(1,Math.round(image.width*factor)),h=Math.max(1,Math.round(image.height*factor))
+for(let id of ['src','hard','soft']){$(id).width=w;$(id).height=h}
+can('src').fillStyle='white';can('src').fillRect(0,0,w,h);can('src').drawImage(image,0,0,w,h)
+let W=Math.max(2,Math.round(w/20)),H=Math.max(2,Math.round(h/20)),N=W*H,T=document.createElement('canvas');T.width=W;T.height=H;let a=T.getContext('2d');a.imageSmoothingQuality='high';a.drawImage($('src'),0,0,W,H);let data=a.getImageData(0,0,W,H)
+let pixels=Array.from({length:N},(_,i)=>[...data.data.slice(i*4,i*4+3)]),c=[pixels[Math.floor(N/2)]],cost=pixels.map(_=>Infinity),L=[],counts=[]
+
+for(let a=1;a<k;a++){let far=0;for(let i=0;i<N;i++){cost[i]=Math.min(cost[i],dist(pixels[i],c[a-1]));if(cost[i]>cost[far])far=i}c.push(pixels[far])}
+let nearest=x=>{let best=Infinity,v=0;for(let j=0;j<k;j++){let d=dist(x,c[j]);if(d<best){best=d;v=j}}return v}
+for(let iter=0;iter<25;iter++){counts=c.map(()=>0);let sums=c.map(()=>[0,0,0]);for(let i=0;i<N;i++){let j=nearest(pixels[i]);L[i]=j;counts[j]++;for(let l=0;l<3;l++)sums[j][l]+=pixels[i][l]}c=sums.map((x,j)=>counts[j]?x.map(t=>t/counts[j]):c[j])}
+for(let pass=0;pass<3;pass++){L=L.map((n,i)=>{let w=c.map(()=>0);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let x=i%W+dx,y=Math.floor(i/W)+dy;if(x>=0&&y>=0&&x<W&&y<H)w[L[x+y*W]]+=dx&&dy?1:1.5}let most=w.indexOf(Math.max(...w));return w[n]>=w[most]?n:most})}
+
+counts.fill(0);L.forEach((j,i)=>{counts[j]++;data.data.set(c[j],i*4)});a.putImageData(data,0,0)
+let cr=can('hard');cr.imageSmoothingEnabled=false;cr.drawImage(T,0,0,w,h);let cs=can('soft');cs.filter='blur('+b+'px)';let S=document.createElement('canvas'),pad=b*3;S.width=w+2*pad;S.height=h+2*pad;let g=S.getContext('2d');g.translate(pad,pad);for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){g.save();g.translate(i===1?2*w:0,j===1?2*h:0);g.scale(i?-1:1,j?-1:1);g.drawImage($('hard'),0,0);g.restore()}cs.drawImage(S,-pad,-pad);cs.filter='none'
+$('down1').href=$('hard').toDataURL();$('down2').href=$('soft').toDataURL();$('status').textContent='输出 '+w+' × '+h+'　·　'+W+' × '+H+' 个采样点'
+let sw=c.map((t,j)=>[rgbHEX(t),counts[j]/N*100]).sort((a,b)=>b[1]-a[1]);$('strip').innerHTML=sw.map(([t,n])=>'<i style="flex:'+n+';background:'+t+'"></i>').join('');$('out').textContent=sw.map(([t,n])=>t+' '+n.toFixed(1)+'%').join('　')}
+$('pick').onchange=async e=>{if(!e.target.files[0])return;image=await createImageBitmap(e.target.files[0]);processMap()};$('k').onchange=$('b').onchange=processMap
+document.querySelectorAll('canvas').forEach(x=>x.onclick=e=>{let t=rgbHEX([...can(x.id).getImageData(e.offsetX*x.width/x.clientWidth,e.offsetY*x.height/x.clientHeight,1,1).data].slice(0,3));$('chip').textContent=t;$('chip').style.borderLeft='24px solid '+t})
+</script></html>
